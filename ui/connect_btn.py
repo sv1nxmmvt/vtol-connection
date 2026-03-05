@@ -38,6 +38,6 @@ class ConnectButton(QPushButton):
             # Подключаем — запускаем
             if simulation:
                 start_ardupilot(uav_ip)
-            start_mavproxy(uav_ip)
+            start_mavproxy(uav_ip, simulation=simulation)
             self.setText("Disconnect")
             self.connected = True
