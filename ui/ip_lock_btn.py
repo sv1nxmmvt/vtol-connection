@@ -1,5 +1,5 @@
 from PyQt6.QtWidgets import QPushButton, QLineEdit
-from PyQt6.QtCore import QRegularExpression, QTimer
+from PyQt6.QtCore import Qt, QRegularExpression, QTimer, QEvent
 from PyQt6.QtGui import QRegularExpressionValidator
 import json
 import os
@@ -37,6 +37,7 @@ class IpLockButton(QPushButton):
         self.ip_line_edit.setReadOnly(False)
         self.ip_line_edit.setStyleSheet(IpLockButton.EDIT_STYLE)
         self.setText(IpLockButton.SAVE_TEXT)
+        self.ip_line_edit.installEventFilter(self)
         QTimer.singleShot(0, self._set_cursor_to_end)
     
     def _set_cursor_to_end(self):
@@ -45,6 +46,13 @@ class IpLockButton(QPushButton):
             self.ip_line_edit.setCursorToEnd()
         else:
             self.ip_line_edit.setCursorPosition(len(self.ip_line_edit.text()))
+
+    def eventFilter(self, obj, event):
+        if obj == self.ip_line_edit and event.type() == QEvent.Type.KeyPress:
+            if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+                self._on_click()
+                return True
+        return super().eventFilter(obj, event)
     
     def _save(self):
         ip_value = self.ip_line_edit.text().strip()
@@ -90,6 +98,7 @@ class IpLockButton(QPushButton):
     def _lock(self):
         self.ip_line_edit.setReadOnly(True)
         self.ip_line_edit.setStyleSheet(IpLockButton.NORMAL_STYLE)
+        self.ip_line_edit.removeEventFilter(self)
         self.setText(IpLockButton.UNLOCK_TEXT)
     
     def _show_error(self):

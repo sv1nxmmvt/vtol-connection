@@ -1,3 +1,5 @@
 .wenv/
 .lenv/
 **/__pycache__/
+
+connection_config.json
