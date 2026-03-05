@@ -6,6 +6,7 @@ import os
 
 from ui.serial_lineedit import SerialNumberLineEdit
 from ui.ip_lineedit import IpLineEdit
+from ui.ip_lock_btn import IpLockButton
 
 
 class MainWindow(QMainWindow):
@@ -68,16 +69,11 @@ class MainWindow(QMainWindow):
         self.jetson_ip = IpLineEdit(central_widget)
         self.jetson_ip.setReadOnly(True)
 
-        self.gcs_ip_lock_btn = QPushButton("unlock", central_widget)
-        self.gcs_ip_lock_btn.clicked.connect(lambda: self.toggle_ip_lock(self.gcs_ip, self.gcs_ip_lock_btn))
-        self.tr_ip_lock_btn = QPushButton("unlock", central_widget)
-        self.tr_ip_lock_btn.clicked.connect(lambda: self.toggle_ip_lock(self.tr_ip, self.tr_ip_lock_btn))
-        self.uav_ip_lock_btn = QPushButton("unlock", central_widget)
-        self.uav_ip_lock_btn.clicked.connect(lambda: self.toggle_ip_lock(self.uav_ip, self.uav_ip_lock_btn))
-        self.gimbal_ip_lock_btn = QPushButton("unlock", central_widget)
-        self.gimbal_ip_lock_btn.clicked.connect(lambda: self.toggle_ip_lock(self.gimbal_ip, self.gimbal_ip_lock_btn))
-        self.jetson_ip_lock_btn = QPushButton("unlock", central_widget)
-        self.jetson_ip_lock_btn.clicked.connect(lambda: self.toggle_ip_lock(self.jetson_ip, self.jetson_ip_lock_btn))
+        self.gcs_ip_lock_btn = IpLockButton(self.gcs_ip, "gcs_ip", central_widget)
+        self.tr_ip_lock_btn = IpLockButton(self.tr_ip, "tr_ip", central_widget)
+        self.uav_ip_lock_btn = IpLockButton(self.uav_ip, "uav_ip", central_widget)
+        self.gimbal_ip_lock_btn = IpLockButton(self.gimbal_ip, "gimbal_ip", central_widget)
+        self.jetson_ip_lock_btn = IpLockButton(self.jetson_ip, "jetson_ip", central_widget)
 
     def _init_layout(self, central_widget):
         # sn block
@@ -109,18 +105,6 @@ class MainWindow(QMainWindow):
         self.uav_ip_lock_btn.setGeometry(260, 250, 70, 30)
         self.gimbal_ip_lock_btn.setGeometry(260, 290, 70, 30)
         self.jetson_ip_lock_btn.setGeometry(260, 330, 70, 30)
-
-
-    def toggle_ip_lock(self, ip_line, lock_btn):
-        if ip_line.isReadOnly():
-            ip_line.setReadOnly(False)
-            ip_line.setStyleSheet("background-color: #3a3a3a; color: white;")
-            lock_btn.setText("save")
-        else:
-            ip_line.setReadOnly(True)
-            ip_line.setStyleSheet("background-color: #505050; color: white;")
-            lock_btn.setText("unlock")
-
 
     def load_config(self):
         config_path = os.path.join(os.path.dirname(__file__), "..", "connection_config.json")
