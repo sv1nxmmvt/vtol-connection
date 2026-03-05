@@ -117,6 +117,7 @@ class MainWindow(QMainWindow):
                 config = json.load(f)
         except (FileNotFoundError, json.JSONDecodeError):
             config = {
+                "simulation": False,
                 "gcs_sn": "1234567",
                 "uav_sn": "1234567",
                 "gcs_ip": "192.168.1.1",

@@ -1,0 +1,39 @@
+import subprocess
+import os
+
+
+def start_ardupilot(uav_ip: str = "192.168.1.3"):
+    base_dir = os.path.join(os.path.dirname(__file__), "..")
+    python_bin = os.path.join(base_dir, ".lenv/bin/python")
+    
+    ardupilot_dir = os.path.join(os.path.dirname(__file__), "ardupilot")
+    sim_script = os.path.join(ardupilot_dir, "Tools/autotest/sim_vehicle.py")
+    
+    result = subprocess.run(
+        ["pgrep", "-f", "sim_vehicle.py"],
+        capture_output=True,
+        text=True
+    )
+    
+    if result.stdout.strip():
+        print("Ardupilot уже запущен.")
+    else:
+        print("Запускаем Ardupilot...")
+        cmd = [
+            "konsole", "--hold", "-e",
+            python_bin, sim_script,
+            "-v", "ArduPlane",
+            "-f", "quadplane",
+            "--out", f"{uav_ip}:14550"
+        ]
+        subprocess.Popen(cmd)
+        print(f"Ardupilot запущен. Подключение к {uav_ip}")
+
+
+def stop_ardupilot():
+    print("Останавливаем ardupilot...")
+    subprocess.run(
+        ["pkill", "-f", "sim_vehicle.py"],
+        capture_output=True
+    )
+    print("Ardupilot остановлен.")

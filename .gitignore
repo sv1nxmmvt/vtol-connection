@@ -1,5 +1,10 @@
 .wenv/
 .lenv/
 **/__pycache__/
+terrain/
 
 connection_config.json
+eeprom.bin
+mav.parm
+mav.tlog
+mav.tlog.raw
