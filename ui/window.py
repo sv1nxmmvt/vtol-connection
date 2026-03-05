@@ -8,6 +8,7 @@ from ui.serial_line_edit import SerialNumberLineEdit
 from ui.ip_line_edit import IpLineEdit
 from ui.ip_lock_btn import IpLockButton
 from ui.connect_btn import ConnectButton
+from ui.simulation_checkbox import SimulationCheckbox
 
 
 class MainWindow(QMainWindow):
@@ -19,7 +20,7 @@ class MainWindow(QMainWindow):
 
         self.expanded = False
         self.normal_height = 90
-        self.expanded_height = 370
+        self.expanded_height = 400
 
         central_widget = QWidget()
         self.setCentralWidget(central_widget)
@@ -75,6 +76,8 @@ class MainWindow(QMainWindow):
         self.gimbal_ip_lock_btn = IpLockButton(self.gimbal_ip, "gimbal_ip", central_widget)
         self.jetson_ip_lock_btn = IpLockButton(self.jetson_ip, "jetson_ip", central_widget)
 
+        self.simulation_checkbox = SimulationCheckbox(central_widget)
+
     def _init_layout(self, central_widget):
         self.gcs_label.setGeometry(10, 15, 40, 20)
         self.uav_label.setGeometry(10, 55, 40, 20)
@@ -107,6 +110,8 @@ class MainWindow(QMainWindow):
         self.uav_ip_lock_btn.setGeometry(260, 250, 70, 30)
         self.gimbal_ip_lock_btn.setGeometry(260, 290, 70, 30)
         self.jetson_ip_lock_btn.setGeometry(260, 330, 70, 30)
+
+        self.simulation_checkbox.setGeometry(155, 370, 100, 20)
 
     def load_config(self):
         config_path = os.path.join(os.path.dirname(__file__), "..", "connection_config.json")
