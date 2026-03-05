@@ -1,6 +1,8 @@
 from PyQt6.QtWidgets import QApplication, QMainWindow, QWidget, QLineEdit, QPushButton, QLabel
 from PyQt6.QtCore import Qt, QRegularExpression
 from PyQt6.QtGui import QIntValidator, QRegularExpressionValidator
+import json
+import os
 
 
 class IpLineEdit(QLineEdit):
@@ -8,6 +10,9 @@ class IpLineEdit(QLineEdit):
         super().__init__(parent)
         self.setPlaceholderText("192.168.000.000")
         self.setMaxLength(15)
+
+    def setText(self, text):
+        super().setText(text)
 
     def keyPressEvent(self, event):
         if event.key() in (Qt.Key.Key_Backspace, Qt.Key.Key_Delete, Qt.Key.Key_Tab, Qt.Key.Key_Left, Qt.Key.Key_Right):
@@ -19,7 +24,6 @@ class IpLineEdit(QLineEdit):
             return
 
         current = self.text()
-        cursor = self.cursorPosition()
         clean = current.replace(".", "")
 
         if len(clean) >= 12:
@@ -28,7 +32,7 @@ class IpLineEdit(QLineEdit):
         new = clean + text
         formatted = ".".join([new[i:i+3] for i in range(0, len(new), 3)])
 
-        self.setText(formatted)
+        super().setText(formatted)
         self.setCursorPosition(len(formatted))
 
 
@@ -159,6 +163,8 @@ class MainWindow(QMainWindow):
         self.jetson_ip_lock_btn.setGeometry(260, 330, 70, 30)
         self.jetson_ip_lock_btn.clicked.connect(lambda: self.toggle_ip_lock(self.jetson_ip, self.jetson_ip_lock_btn))
 
+        self.load_config()
+
 
     def toggle_ip_lock(self, ip_line, lock_btn):
         if ip_line.isReadOnly():
@@ -169,6 +175,25 @@ class MainWindow(QMainWindow):
             ip_line.setReadOnly(True)
             ip_line.setStyleSheet("background-color: #505050; color: white;")
             lock_btn.setText("unlock")
+
+
+    def load_config(self):
+        config_path = os.path.join(os.path.dirname(__file__), "..", "connection_config.json")
+        config_path = os.path.normpath(config_path)
+        
+        try:
+            with open(config_path, "r") as f:
+                config = json.load(f)
+            
+            self.gcs_serisal_number.setText(str(config.get("gcs_sn", "")))
+            self.uav_serial_number.setText(str(config.get("uav_sn", "")))
+            self.gcs_ip.setText(config.get("gcs_ip", ""))
+            self.tr_ip.setText(config.get("tr_ip", ""))
+            self.uav_ip.setText(config.get("uav_ip", ""))
+            self.gimbal_ip.setText(config.get("gimbal_ip", ""))
+            self.jetson_ip.setText(config.get("jetson_ip", ""))
+        except (FileNotFoundError, json.JSONDecodeError):
+            pass
 
 
     def toggle_height(self):
