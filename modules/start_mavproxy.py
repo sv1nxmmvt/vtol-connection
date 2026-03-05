@@ -21,8 +21,10 @@ def start_mavproxy(uav_ip: str = "192.168.1.3", simulation: bool = False):
     if result.stdout.strip():
         print("MAVProxy уже запущен.")
     else:
-        print("Запускаем MAVProxy...")
+        print("Запуск MAVProxy...")
         if simulation:
+            env = os.environ.copy()
+            env["PATH"] = os.path.join(base_dir, ".lenv/bin") + os.pathsep + env.get("PATH", "")
             cmd = [
                 "konsole", "--hold", "-e",
                 "env", f"PYTHONPATH={mavproxy_dir}",
@@ -31,7 +33,7 @@ def start_mavproxy(uav_ip: str = "192.168.1.3", simulation: bool = False):
                 "--out", f"{uav_ip}:{udp_port2}",
                 "--console"
             ]
-            subprocess.Popen(cmd)
+            subprocess.Popen(cmd, env=env)
         else:
             cmd = [
                 "env", f"PYTHONPATH={mavproxy_dir}",
@@ -44,7 +46,7 @@ def start_mavproxy(uav_ip: str = "192.168.1.3", simulation: bool = False):
 
 
 def stop_mavproxy():
-    print("Останавливаем mavproxy...")
+    print("Остановка mavproxy...")
     subprocess.run(
         ["pkill", "-f", "mavproxy.py"],
         capture_output=True
