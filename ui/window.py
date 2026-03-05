@@ -9,6 +9,8 @@ from ui.ip_line_edit import IpLineEdit
 from ui.ip_lock_btn import IpLockButton
 from ui.connect_btn import ConnectButton
 from ui.simulation_checkbox import SimulationCheckbox
+from modules.start_ardupilot import stop_ardupilot
+from modules.start_mavproxy import stop_mavproxy
 
 
 class MainWindow(QMainWindow):
@@ -28,6 +30,22 @@ class MainWindow(QMainWindow):
         self._init_widgets(central_widget)
         self._init_layout(central_widget)
         self.load_config()
+
+    def closeEvent(self, event):
+        config_path = os.path.join(os.path.dirname(__file__), "..", "connection_config.json")
+        config_path = os.path.normpath(config_path)
+
+        try:
+            with open(config_path, "r") as f:
+                config = json.load(f)
+        except (FileNotFoundError, json.JSONDecodeError):
+            config = {}
+
+        if config.get("simulation", False):
+            stop_ardupilot()
+            stop_mavproxy()
+
+        event.accept()
 
     def _init_widgets(self, central_widget):
         self.gcs_label = QLabel("GCS", central_widget)
@@ -77,6 +95,7 @@ class MainWindow(QMainWindow):
         self.jetson_ip_lock_btn = IpLockButton(self.jetson_ip, "jetson_ip", central_widget)
 
         self.simulation_checkbox = SimulationCheckbox(central_widget)
+        self.simulation_checkbox.stateChanged.connect(self.connect_btn._update_state)
 
     def _init_layout(self, central_widget):
         self.gcs_label.setGeometry(10, 15, 40, 20)
