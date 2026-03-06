@@ -7,6 +7,7 @@ import os
 from ui.serial_line_edit import SerialNumberLineEdit
 from ui.ip_line_edit import IpLineEdit
 from ui.ip_lock_btn import IpLockButton
+from ui.visibility_indicator import VisibilityIndicator
 from ui.connect_btn import ConnectButton
 from ui.simulation_checkbox import SimulationCheckbox
 from modules.start_ardupilot import stop_ardupilot
@@ -50,8 +51,13 @@ class MainWindow(QMainWindow):
     def _init_widgets(self, central_widget):
         self.gcs_label = QLabel("GCS", central_widget)
         self.uav_label = QLabel("UAV", central_widget)
+        
         self.gcs_serisal_number = SerialNumberLineEdit(central_widget)
         self.uav_serial_number = SerialNumberLineEdit(central_widget)
+
+        self.mp_btn = QPushButton("MP", central_widget)
+        self.hud_btn = QPushButton("HUD", central_widget)
+
         self.settings_btn = QPushButton("⚙️", central_widget)
         self.settings_btn.clicked.connect(self.toggle_height)
         self.connect_btn = ConnectButton(central_widget)
@@ -88,6 +94,12 @@ class MainWindow(QMainWindow):
         self.jetson_ip = IpLineEdit(central_widget)
         self.jetson_ip.setReadOnly(True)
 
+        self.gcs_visibility = VisibilityIndicator(self.gcs_ip, central_widget)
+        self.tr_visibility = VisibilityIndicator(self.tr_ip, central_widget)
+        self.uav_visibility = VisibilityIndicator(self.uav_ip, central_widget)
+        self.gimbal_visibility = VisibilityIndicator(self.gimbal_ip, central_widget)
+        self.jetson_visibility = VisibilityIndicator(self.jetson_ip, central_widget)
+
         self.gcs_ip_lock_btn = IpLockButton(self.gcs_ip, "gcs_ip", central_widget)
         self.tr_ip_lock_btn = IpLockButton(self.tr_ip, "tr_ip", central_widget)
         self.uav_ip_lock_btn = IpLockButton(self.uav_ip, "uav_ip", central_widget)
@@ -100,8 +112,13 @@ class MainWindow(QMainWindow):
     def _init_layout(self, central_widget):
         self.gcs_label.setGeometry(10, 15, 40, 20)
         self.uav_label.setGeometry(10, 55, 40, 20)
-        self.gcs_serisal_number.setGeometry(50, 10, 200, 30)
-        self.uav_serial_number.setGeometry(50, 50, 200, 30)
+
+        self.gcs_serisal_number.setGeometry(50, 10, 120, 30)
+        self.uav_serial_number.setGeometry(50, 50, 120, 30)
+
+        self.mp_btn.setGeometry(180, 10, 70, 30)
+        self.hud_btn.setGeometry(180, 50, 70, 30)
+
         self.settings_btn.setGeometry(260, 10, 70, 70)
         self.connect_btn.setGeometry(340, 10, 70, 70)
 
@@ -112,11 +129,17 @@ class MainWindow(QMainWindow):
         self.gcs_ip_section_label.setGeometry(200, 110, 40, 20)
         self.uav_ip_section_label.setGeometry(200, 220, 40, 20)
 
-        self.gcs_ip_label.setGeometry(60, 145, 60, 20)
-        self.tr_ip_label.setGeometry(60, 185, 60, 20)
-        self.uav_ip_label.setGeometry(60, 255, 60, 20)
-        self.gimbal_ip_label.setGeometry(60, 295, 60, 20)
-        self.jetson_ip_label.setGeometry(60, 335, 60, 20)
+        self.gcs_ip_label.setGeometry(40, 145, 60, 20)
+        self.tr_ip_label.setGeometry(40, 185, 60, 20)
+        self.uav_ip_label.setGeometry(40, 255, 60, 20)
+        self.gimbal_ip_label.setGeometry(40, 295, 60, 20)
+        self.jetson_ip_label.setGeometry(40, 335, 60, 20)
+
+        self.gcs_visibility.setGeometry(110, 150, 10, 10)
+        self.tr_visibility.setGeometry(110, 190, 10, 10)
+        self.uav_visibility.setGeometry(110, 260, 10, 10)
+        self.gimbal_visibility.setGeometry(110, 300, 10, 10)
+        self.jetson_visibility.setGeometry(110, 340, 10, 10)
 
         self.gcs_ip.setGeometry(130, 140, 120, 30)
         self.tr_ip.setGeometry(130, 180, 120, 30)
