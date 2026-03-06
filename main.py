@@ -85,6 +85,7 @@ def ensure_config():
         "jetson_ip": "192.168.1.3"
     }
 
+    config = None
     try:
         with open(config_path, "r") as f:
             config = json.load(f)
@@ -97,6 +98,7 @@ def ensure_config():
             with open(config_path, "w") as f:
                 json.dump(config, f, indent=4)
     except (FileNotFoundError, json.JSONDecodeError):
+        config = default_config
         with open(config_path, "w") as f:
             json.dump(default_config, f, indent=4)
 

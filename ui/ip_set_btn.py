@@ -7,12 +7,10 @@ import sys
 
 CONNECTION_NAME = "complex-network"
 
-# Кэш для пароля sudo
 _sudo_password: str | None = None
 
 
 def _get_sudo_password() -> str | None:
-    """Получает пароль sudo (из кэша или через диалог)"""
     global _sudo_password
     if _sudo_password is not None:
         return _sudo_password
@@ -33,7 +31,6 @@ def _get_sudo_password() -> str | None:
 
 
 def _run_sudo_command(args: list[str], timeout: int = 5) -> bool:
-    """Выполняет команду через sudo с паролем из диалога"""
     password = _get_sudo_password()
     if password is None:
         return False
@@ -52,7 +49,6 @@ def _run_sudo_command(args: list[str], timeout: int = 5) -> bool:
 
 
 def _get_mask_from_config() -> int:
-    """Читает маску из конфига"""
     config_path = os.path.join(os.path.dirname(__file__), "..", "connection_config.json")
     config_path = os.path.normpath(config_path)
     try:
@@ -64,7 +60,6 @@ def _get_mask_from_config() -> int:
 
 
 def activate_network(ip_value: str) -> bool:
-    """Активирует сетевое соединение complex-network с указанным IP"""
     mask = _get_mask_from_config()
     interface = _find_ethernet_interface()
     if not interface:
@@ -99,9 +94,7 @@ def _find_ethernet_interface() -> str | None:
 
 
 def _connection_exists(ip_value: str) -> bool:
-    """Проверяет, существует ли соединение с таким IP и активно ли оно"""
     try:
-        # Проверяем, активно ли соединение с таким IP
         result = subprocess.run(
             ["nmcli", "-g", "ip4.address", "connection", "show", "--active", CONNECTION_NAME],
             capture_output=True,
@@ -118,10 +111,8 @@ def _connection_exists(ip_value: str) -> bool:
 
 
 def _add_or_modify_connection(interface: str, ip_value: str) -> bool:
-    """Создает или обновляет соединение complex-network"""
     mask = _get_mask_from_config()
     try:
-        # Проверяем, существует ли соединение (активное или нет)
         result = subprocess.run(
             ["nmcli", "-g", "NAME", "connection", "show"],
             capture_output=True,
@@ -131,14 +122,12 @@ def _add_or_modify_connection(interface: str, ip_value: str) -> bool:
         connection_exists = CONNECTION_NAME in result.stdout
 
         if connection_exists:
-            # Обновляем существующее соединение
             _run_sudo_command([
                 "nmcli", "connection", "modify", CONNECTION_NAME,
                 "ipv4.addresses", f"{ip_value}/{mask}",
                 "ipv4.method", "manual"
             ])
         else:
-            # Создаем новое соединение
             _run_sudo_command([
                 "nmcli", "connection", "add",
                 "type", "ethernet",
@@ -147,7 +136,6 @@ def _add_or_modify_connection(interface: str, ip_value: str) -> bool:
                 "ip4", f"{ip_value}/{mask}"
             ])
 
-        # Активируем соединение
         _run_sudo_command(["nmcli", "connection", "up", CONNECTION_NAME])
         return True
     except Exception:
