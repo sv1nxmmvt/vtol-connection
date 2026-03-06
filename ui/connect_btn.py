@@ -18,9 +18,8 @@ def is_ardupilot_running():
 
 
 class ConnectWorker(QThread):
-    """Рабочий поток для подключения/отключения."""
 
-    finished = pyqtSignal(bool)  # connected state
+    finished = pyqtSignal(bool)
 
     def __init__(self, connect: bool, simulation: bool, uav_ip: str):
         super().__init__()
@@ -30,16 +29,16 @@ class ConnectWorker(QThread):
 
     def run(self):
         if self.connect:
-            # Отключение
-            if self.simulation:
-                process_manager.stop_ardupilot()
-            process_manager.stop_mavproxy()
-        else:
             # Подключение
             if self.simulation:
                 process_manager.start_ardupilot(self.uav_ip)
             process_manager.start_mavproxy(self.uav_ip, simulation=self.simulation)
-        self.finished.emit(not self.connect)
+        else:
+            # Отключение
+            if self.simulation:
+                process_manager.stop_ardupilot()
+            process_manager.stop_mavproxy()
+        self.finished.emit(self.connect)
 
 
 class ConnectButton(QPushButton):
@@ -48,44 +47,37 @@ class ConnectButton(QPushButton):
         self.setFixedSize(70, 70)
         self.setFocus()
         self.clicked.connect(self._on_click)
-        self.connected = False
-        self._worker: ConnectWorker | None = None
-        self._update_state()
+        self.connected = self._check_connection_state()
 
-    def _update_state(self):
+    def _get_config(self):
         config_path = os.path.join(os.path.dirname(__file__), "..", "connection_config.json")
         config_path = os.path.normpath(config_path)
-
         try:
             with open(config_path, "r") as f:
-                config = json.load(f)
+                return json.load(f)
         except (FileNotFoundError, json.JSONDecodeError):
-            config = {}
+            return {}
 
+    def _check_connection_state(self):
+        config = self._get_config()
         simulation = config.get("simulation", False)
 
         if simulation:
-            self.connected = is_ardupilot_running() or is_mavproxy_running()
+            return is_ardupilot_running() or is_mavproxy_running()
         else:
-            self.connected = is_mavproxy_running()
+            return is_mavproxy_running()
 
+    def _update_state(self):
+        self.connected = self._check_connection_state()
         self.setText("Disconnect" if self.connected else "Connect")
 
     def _on_click(self):
-        config_path = os.path.join(os.path.dirname(__file__), "..", "connection_config.json")
-        config_path = os.path.normpath(config_path)
-
-        try:
-            with open(config_path, "r") as f:
-                config = json.load(f)
-        except (FileNotFoundError, json.JSONDecodeError):
-            config = {}
+        config = self._get_config()
 
         simulation = config.get("simulation", False)
         uav_ip = config.get("uav_ip", "192.168.1.3")
 
-        # Запуск в отдельном потоке
-        self._worker = ConnectWorker(self.connected, simulation, uav_ip)
+        self._worker = ConnectWorker(not self.connected, simulation, uav_ip)
         self._worker.finished.connect(self._on_finished)
         self._worker.start()
 

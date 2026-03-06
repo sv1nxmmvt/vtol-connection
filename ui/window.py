@@ -106,7 +106,6 @@ class MainWindow(QMainWindow):
         self.jetson_ip_lock_btn = IpLockButton(self.jetson_ip, "jetson_ip", central_widget)
 
         self.simulation_checkbox = SimulationCheckbox(central_widget)
-        self.simulation_checkbox.stateChanged.connect(self.connect_btn._update_state)
 
     def _init_layout(self, central_widget):
         self.gcs_label.setGeometry(10, 15, 40, 20)

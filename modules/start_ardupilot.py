@@ -21,16 +21,18 @@ def start_ardupilot(uav_ip: str = "192.168.1.3"):
         print("Запуск Ardupilot...")
         env = os.environ.copy()
         env["PATH"] = os.path.join(base_dir, ".lenv/bin") + os.pathsep + env.get("PATH", "")
-        
+        if "DISPLAY" not in env:
+            env["DISPLAY"] = ":0"
+
         cmd = [
             "konsole", "--hold", "-e",
             python_bin, sim_script,
             "-v", "ArduPlane",
             "-f", "quadplane",
-            "--out", f"{uav_ip}:14550"
+            "--out", "127.0.0.1:14550"
         ]
-        subprocess.Popen(cmd, env=env)
-        print(f"Ardupilot запущен. Подключение к {uav_ip}")
+        subprocess.Popen(cmd, env=env, start_new_session=True)
+        print(f"Ardupilot запущен. Симуляция дрона с IP {uav_ip}. Телеметрия на 127.0.0.1:14550")
 
 
 def stop_ardupilot():
