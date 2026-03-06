@@ -2,19 +2,8 @@ from PyQt6.QtWidgets import QPushButton
 from PyQt6.QtCore import QThread, pyqtSignal
 import json
 import os
-import subprocess
 
 from modules.process_manager import process_manager
-
-
-def is_mavproxy_running():
-    result = subprocess.run(["pgrep", "-f", "mavproxy.py"], capture_output=True, text=True)
-    return bool(result.stdout.strip())
-
-
-def is_ardupilot_running():
-    result = subprocess.run(["pgrep", "-f", "sim_vehicle.py"], capture_output=True, text=True)
-    return bool(result.stdout.strip())
 
 
 class ConnectWorker(QThread):
@@ -29,12 +18,10 @@ class ConnectWorker(QThread):
 
     def run(self):
         if self.connect:
-            # Подключение
             if self.simulation:
                 process_manager.start_ardupilot(self.uav_ip)
             process_manager.start_mavproxy(self.uav_ip, simulation=self.simulation)
         else:
-            # Отключение
             if self.simulation:
                 process_manager.stop_ardupilot()
             process_manager.stop_mavproxy()
@@ -45,9 +32,11 @@ class ConnectButton(QPushButton):
     def __init__(self, parent=None):
         super().__init__("Connect", parent)
         self.setFixedSize(70, 70)
-        self.setFocus()
+        self.setDefault(True)
         self.clicked.connect(self._on_click)
         self.connected = self._check_connection_state()
+        self._update_style()
+        self._is_working = False
 
     def _get_config(self):
         config_path = os.path.join(os.path.dirname(__file__), "..", "connection_config.json")
@@ -63,20 +52,46 @@ class ConnectButton(QPushButton):
         simulation = config.get("simulation", False)
 
         if simulation:
-            return is_ardupilot_running() or is_mavproxy_running()
+            return process_manager._ardupilot_running or process_manager._mavproxy_running
         else:
-            return is_mavproxy_running()
+            return process_manager._mavproxy_running
 
     def _update_state(self):
         self.connected = self._check_connection_state()
         self.setText("Disconnect" if self.connected else "Connect")
+        self._update_style()
+
+    def _update_style(self):
+        color = "red" if self.connected else "green"
+        self.setStyleSheet(f"""
+            QPushButton {{
+                background-color: {color};
+                color: white;
+            }}
+            QPushButton:hover {{
+                background-color: {"darkred" if self.connected else "darkgreen"};
+            }}
+            QPushButton:pressed {{
+                background-color: {"#8b0000" if self.connected else "#006400"};
+            }}
+            QPushButton:disabled {{
+                background-color: #888888;
+                color: #cccccc;
+            }}
+        """)
 
     def _on_click(self):
+        if self._is_working:
+            return  # Игнорируем нажатия во время выполнения
+        
         config = self._get_config()
 
         simulation = config.get("simulation", False)
         uav_ip = config.get("uav_ip", "192.168.1.3")
 
+        self._is_working = True
+        self.setEnabled(False)
+        
         self._worker = ConnectWorker(not self.connected, simulation, uav_ip)
         self._worker.finished.connect(self._on_finished)
         self._worker.start()
@@ -84,3 +99,6 @@ class ConnectButton(QPushButton):
     def _on_finished(self, connected: bool):
         self.connected = connected
         self.setText("Disconnect" if self.connected else "Connect")
+        self._is_working = False
+        self.setEnabled(True)
+        self._update_style()

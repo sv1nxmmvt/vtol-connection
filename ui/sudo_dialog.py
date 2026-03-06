@@ -19,13 +19,14 @@ class SudoDialog(QDialog):
             self.windowFlags() & ~Qt.WindowType.WindowCloseButtonHint
         )
 
+        self._attempts_left = 3
+
         self.password_input = QLineEdit(self)
         self.password_input.setGeometry(10, 10, 230, 30)
         self.password_input.setPlaceholderText("admin password")
         self.password_input.setEchoMode(QLineEdit.EchoMode.Password)
         self.password_input.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.password_input.setStyleSheet(self.NORMAL_STYLE)
-        self.password_input.returnPressed.connect(self._on_verify)
 
         self.cancel_btn = QPushButton("cancel", self)
         self.cancel_btn.setGeometry(10, 50, 110, 30)
@@ -41,9 +42,16 @@ class SudoDialog(QDialog):
         if self._verify_password(password):
             self.accept()
         else:
+            self._attempts_left -= 1
             self.password_input.setStyleSheet(self.ERROR_STYLE)
             self.password_input.clear()
             self.password_input.setFocus()
+            if self._attempts_left > 0:
+                self.ok_btn.setText(f"ok ({self._attempts_left})")
+            else:
+                self.ok_btn.setText("no attempts")
+                self.ok_btn.setEnabled(False)
+                self.cancel_btn.setFocus()
 
     def _verify_password(self, password: str) -> bool:
         if not password:
@@ -74,3 +82,6 @@ class SudoDialog(QDialog):
 
     def reset_style(self):
         self.password_input.setStyleSheet(self.NORMAL_STYLE)
+        self._attempts_left = 3
+        self.ok_btn.setText("ok")
+        self.ok_btn.setEnabled(True)

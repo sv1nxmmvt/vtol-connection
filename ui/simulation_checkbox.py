@@ -32,7 +32,7 @@ class SimulationCheckbox(QWidget):
 
     def _on_state_changed(self, state):
         self._save_state()
-        self.stateChanged.emit(state == 2)  # Qt.Checked = 2
+        self.stateChanged.emit(state == 2)
 
     def _save_state(self):
         try:

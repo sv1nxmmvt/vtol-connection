@@ -33,6 +33,7 @@ class MainWindow(QMainWindow):
         self._init_widgets(central_widget)
         self._init_layout(central_widget)
         self.load_config()
+        self.connect_btn.setFocus()
 
     def closeEvent(self, event):
         from modules.process_manager import process_manager
