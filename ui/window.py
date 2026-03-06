@@ -8,14 +8,14 @@ from ui.serial_line_edit import SerialNumberLineEdit
 from ui.ip_line_edit import IpLineEdit
 from ui.ip_lock_btn import IpLockButton
 from ui.visibility_indicator import VisibilityIndicator
-from ui.ip_set_btn import IpSetButton
-from ui.ip_set_indicator import IpSetIndicator
+from ui.network_lock_btn import NetworkLockButton
+from ui.network_indicator import NetworkIndicator
 from ui.connect_btn import ConnectButton
 from ui.simulation_checkbox import SimulationCheckbox
 
 
 class MainWindow(QMainWindow):
-    def __init__(self):
+    def __init__(self, sudo_password: str | None = None):
         super().__init__()
 
         self.setWindowTitle("connection")
@@ -24,6 +24,8 @@ class MainWindow(QMainWindow):
         self.expanded = False
         self.normal_height = 90
         self.expanded_height = 400
+
+        self._sudo_password = sudo_password
 
         central_widget = QWidget()
         self.setCentralWidget(central_widget)
@@ -95,13 +97,13 @@ class MainWindow(QMainWindow):
         self.jetson_ip = IpLineEdit(central_widget)
         self.jetson_ip.setReadOnly(True)
 
-        self.gcs_visibility = IpSetIndicator(self.gcs_ip, central_widget)
+        self.gcs_network_indicator = NetworkIndicator(self.gcs_ip, central_widget)
         self.tr_visibility = VisibilityIndicator(self.tr_ip, central_widget)
         self.uav_visibility = VisibilityIndicator(self.uav_ip, central_widget)
         self.gimbal_visibility = VisibilityIndicator(self.gimbal_ip, central_widget)
         self.jetson_visibility = VisibilityIndicator(self.jetson_ip, central_widget)
 
-        self.gcs_ip_lock_btn = IpSetButton(self.gcs_ip, "gcs_ip", central_widget)
+        self.gcs_network_btn = NetworkLockButton(self.gcs_ip, self._sudo_password, central_widget)
         self.tr_ip_lock_btn = IpLockButton(self.tr_ip, "tr_ip", central_widget)
         self.uav_ip_lock_btn = IpLockButton(self.uav_ip, "uav_ip", central_widget)
         self.gimbal_ip_lock_btn = IpLockButton(self.gimbal_ip, "gimbal_ip", central_widget)
@@ -134,7 +136,7 @@ class MainWindow(QMainWindow):
         self.gimbal_ip_label.setGeometry(40, 295, 60, 20)
         self.jetson_ip_label.setGeometry(40, 335, 60, 20)
 
-        self.gcs_visibility.setGeometry(110, 150, 10, 10)
+        self.gcs_network_indicator.setGeometry(110, 150, 10, 10)
         self.tr_visibility.setGeometry(110, 190, 10, 10)
         self.uav_visibility.setGeometry(110, 260, 10, 10)
         self.gimbal_visibility.setGeometry(110, 300, 10, 10)
@@ -146,7 +148,7 @@ class MainWindow(QMainWindow):
         self.gimbal_ip.setGeometry(130, 290, 120, 30)
         self.jetson_ip.setGeometry(130, 330, 120, 30)
 
-        self.gcs_ip_lock_btn.setGeometry(260, 140, 70, 30)
+        self.gcs_network_btn.setGeometry(260, 140, 70, 30)
         self.tr_ip_lock_btn.setGeometry(260, 180, 70, 30)
         self.uav_ip_lock_btn.setGeometry(260, 250, 70, 30)
         self.gimbal_ip_lock_btn.setGeometry(260, 290, 70, 30)

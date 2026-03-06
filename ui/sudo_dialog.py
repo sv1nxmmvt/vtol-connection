@@ -1,49 +1,76 @@
-from PyQt6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel, 
-                             QLineEdit, QPushButton, QWidget)
+from PyQt6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel,
+                             QLineEdit, QPushButton)
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QApplication
+import subprocess
 
 
 class SudoDialog(QDialog):
 
+    ERROR_STYLE = "background-color: #ff6b6b; color: white;"
+    NORMAL_STYLE = "background-color: #505050; color: white;"
+
     def __init__(self, parent=None):
         super().__init__(parent)
 
-        self.setWindowTitle("Изменение сетевых настроек")
-        self.setFixedSize(350, 120)
+        self.setWindowTitle("network activation")
+        self.setFixedSize(250, 90)
         self.setWindowModality(Qt.WindowModality.ApplicationModal)
+        self.setWindowFlags(
+            self.windowFlags() & ~Qt.WindowType.WindowCloseButtonHint
+        )
 
-        layout = QVBoxLayout(self)
-
-        label = QLabel("Введите пароль администратора:")
-        label.setWordWrap(True)
-        layout.addWidget(label)
-
-        self.password_input = QLineEdit()
+        self.password_input = QLineEdit(self)
+        self.password_input.setGeometry(10, 10, 230, 30)
+        self.password_input.setPlaceholderText("admin password")
         self.password_input.setEchoMode(QLineEdit.EchoMode.Password)
-        self.password_input.returnPressed.connect(self.accept)
-        layout.addWidget(self.password_input)
+        self.password_input.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.password_input.setStyleSheet(self.NORMAL_STYLE)
+        self.password_input.returnPressed.connect(self._on_verify)
 
-        btn_layout = QHBoxLayout()
-        btn_layout.addStretch()
-
-        self.cancel_btn = QPushButton("Отмена")
+        self.cancel_btn = QPushButton("cancel", self)
+        self.cancel_btn.setGeometry(10, 50, 110, 30)
         self.cancel_btn.clicked.connect(self.reject)
-        btn_layout.addWidget(self.cancel_btn)
 
-        self.ok_btn = QPushButton("OK")
-        self.ok_btn.clicked.connect(self.accept)
+        self.ok_btn = QPushButton("ok", self)
+        self.ok_btn.setGeometry(130, 50, 110, 30)
+        self.ok_btn.clicked.connect(self._on_verify)
         self.ok_btn.setDefault(True)
-        btn_layout.addWidget(self.ok_btn)
 
-        layout.addLayout(btn_layout)
+    def _on_verify(self):
+        password = self.password_input.text()
+        if self._verify_password(password):
+            self.accept()
+        else:
+            self.password_input.setStyleSheet(self.ERROR_STYLE)
+            self.password_input.clear()
+            self.password_input.setFocus()
+
+    def _verify_password(self, password: str) -> bool:
+        if not password:
+            return False
+        try:
+            subprocess.run(
+                ["sudo", "-k"],
+                capture_output=True,
+                timeout=2
+            )
+        except Exception:
+            pass
+        
+        try:
+            result = subprocess.run(
+                ["sudo", "-S", "true"],
+                input=password + "\n",
+                capture_output=True,
+                text=True,
+                timeout=5
+            )
+            return result.returncode == 0
+        except Exception:
+            return False
 
     def get_password(self) -> str:
         return self.password_input.text()
 
-
-def get_sudo_password() -> str | None:
-    dialog = SudoDialog()
-    if dialog.exec() == QDialog.DialogCode.Accepted:
-        return dialog.get_password()
-    return None
+    def reset_style(self):
+        self.password_input.setStyleSheet(self.NORMAL_STYLE)

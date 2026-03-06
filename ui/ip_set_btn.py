@@ -1,40 +1,14 @@
-from PyQt6.QtWidgets import QPushButton, QLineEdit
-from PyQt6.QtCore import Qt, QTimer, QEvent
+from PyQt6.QtWidgets import QPushButton, QLineEdit, QDialog
+from PyQt6.QtCore import Qt, QEvent, QTimer
+from PyQt6.QtWidgets import QApplication
 import json
 import os
 import subprocess
-import sys
-
-CONNECTION_NAME = "complex-network"
-
-_sudo_password: str | None = None
+from ui.network_utils import load_config, get_config_path, find_ethernet_interface, CONNECTION_NAME
+from ui.sudo_dialog import SudoDialog
 
 
-def _get_sudo_password() -> str | None:
-    global _sudo_password
-    if _sudo_password is not None:
-        return _sudo_password
-
-    from PyQt6.QtWidgets import QApplication
-    from ui.sudo_dialog import SudoDialog
-
-    app = None
-    if not QApplication.instance():
-        app = QApplication(sys.argv)
-
-    dialog = SudoDialog()
-    if dialog.exec() == dialog.DialogCode.Accepted:
-        _sudo_password = dialog.get_password()
-        return _sudo_password
-
-    return None
-
-
-def _run_sudo_command(args: list[str], timeout: int = 5) -> bool:
-    password = _get_sudo_password()
-    if password is None:
-        return False
-
+def run_sudo_command(args: list[str], password: str, timeout: int = 5) -> bool:
     try:
         result = subprocess.run(
             ["sudo", "-S"] + args,
@@ -48,70 +22,40 @@ def _run_sudo_command(args: list[str], timeout: int = 5) -> bool:
         return False
 
 
-def _get_mask_from_config() -> int:
-    config_path = os.path.join(os.path.dirname(__file__), "..", "connection_config.json")
-    config_path = os.path.normpath(config_path)
-    try:
-        with open(config_path, "r") as f:
-            config = json.load(f)
-        return config.get("gcs_mask", 16)
-    except (FileNotFoundError, json.JSONDecodeError):
-        return 16
+def get_network_mask() -> int:
+    config = load_config()
+    return config.get("network_mask", 16)
 
 
-def activate_network(ip_value: str) -> bool:
-    mask = _get_mask_from_config()
-    interface = _find_ethernet_interface()
+def activate_network(ip_value: str, password: str) -> bool:
+    mask = get_network_mask()
+    interface = find_ethernet_interface()
     if not interface:
-        return False
-
-    if _connection_exists(ip_value):
         return True
 
-    return _add_or_modify_connection(interface, ip_value, mask)
+    if _connection_exists():
+        if not run_sudo_command([
+            "nmcli", "connection", "modify", CONNECTION_NAME,
+            "ipv4.addresses", f"{ip_value}/{mask}",
+            "ipv4.method", "manual"
+        ], password):
+            return False
+    else:
+        if not run_sudo_command([
+            "nmcli", "connection", "add",
+            "type", "ethernet",
+            "con-name", CONNECTION_NAME,
+            "ifname", interface,
+            "ip4", f"{ip_value}/{mask}"
+        ], password):
+            return False
+
+    if not run_sudo_command(["nmcli", "connection", "up", CONNECTION_NAME], password):
+        return False
+    return True
 
 
-def _find_ethernet_interface() -> str | None:
-    try:
-        result = subprocess.run(
-            ["ip", "-o", "link", "show"],
-            capture_output=True,
-            text=True,
-            timeout=5
-        )
-        if result.returncode != 0:
-            return None
-
-        for line in result.stdout.splitlines():
-            parts = line.split()
-            if len(parts) >= 2:
-                iface = parts[1].rstrip(':')
-                if iface != 'lo' and not iface.startswith('wlan'):
-                    return iface
-    except Exception:
-        pass
-    return None
-
-
-def _connection_exists(ip_value: str) -> bool:
-    try:
-        result = subprocess.run(
-            ["nmcli", "-g", "ip4.address", "connection", "show", "--active", CONNECTION_NAME],
-            capture_output=True,
-            text=True,
-            timeout=5
-        )
-        if result.returncode == 0:
-            existing_ip = result.stdout.strip().split('/')[0]
-            if existing_ip == ip_value:
-                return True
-    except Exception:
-        pass
-    return False
-
-
-def _add_or_modify_connection(interface: str, ip_value: str) -> bool:
-    mask = _get_mask_from_config()
+def _connection_exists() -> bool:
     try:
         result = subprocess.run(
             ["nmcli", "-g", "NAME", "connection", "show"],
@@ -119,25 +63,7 @@ def _add_or_modify_connection(interface: str, ip_value: str) -> bool:
             text=True,
             timeout=5
         )
-        connection_exists = CONNECTION_NAME in result.stdout
-
-        if connection_exists:
-            _run_sudo_command([
-                "nmcli", "connection", "modify", CONNECTION_NAME,
-                "ipv4.addresses", f"{ip_value}/{mask}",
-                "ipv4.method", "manual"
-            ])
-        else:
-            _run_sudo_command([
-                "nmcli", "connection", "add",
-                "type", "ethernet",
-                "con-name", CONNECTION_NAME,
-                "ifname", interface,
-                "ip4", f"{ip_value}/{mask}"
-            ])
-
-        _run_sudo_command(["nmcli", "connection", "up", CONNECTION_NAME])
-        return True
+        return result.returncode == 0 and CONNECTION_NAME in result.stdout
     except Exception:
         return False
 
@@ -145,8 +71,6 @@ def _add_or_modify_connection(interface: str, ip_value: str) -> bool:
 class IpSetButton(QPushButton):
     UNLOCK_TEXT = "unlock"
     SET_TEXT = "set"
-
-    IP_REGEX = r"^((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$"
 
     ERROR_STYLE = "background-color: #ff6b6b; color: white;"
     NORMAL_STYLE = "background-color: #505050; color: white;"
@@ -157,6 +81,7 @@ class IpSetButton(QPushButton):
 
         self.ip_line_edit = ip_line_edit
         self.config_key = config_key
+        self._sudo_password: str | None = None
 
         self.setFixedSize(70, 30)
         self.clicked.connect(self._on_click)
@@ -179,10 +104,7 @@ class IpSetButton(QPushButton):
 
     def _set_cursor_to_end(self):
         self.ip_line_edit.setFocus()
-        if hasattr(self.ip_line_edit, 'setCursorToEnd'):
-            self.ip_line_edit.setCursorToEnd()
-        else:
-            self.ip_line_edit.setCursorPosition(len(self.ip_line_edit.text()))
+        self.ip_line_edit.setCursorPosition(len(self.ip_line_edit.text()))
 
     def eventFilter(self, obj, event):
         if obj == self.ip_line_edit and event.type() == QEvent.Type.KeyPress:
@@ -194,9 +116,20 @@ class IpSetButton(QPushButton):
     def _set(self):
         ip_value = self.ip_line_edit.text().strip()
 
-        if self._is_valid_ip(ip_value):
+        if not self._is_valid_ip(ip_value):
+            self._show_error()
+            return
+
+        dialog = SudoDialog(self)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            self._show_error()
+            return
+
+        password = dialog.get_password()
+        self._sudo_password = password
+
+        if activate_network(ip_value, password):
             self._write_to_config(ip_value)
-            self._create_network_connection(ip_value)
             self._lock()
         else:
             self._show_error()
@@ -219,22 +152,12 @@ class IpSetButton(QPushButton):
         return True
 
     def _write_to_config(self, ip_value: str):
-        config_path = os.path.join(os.path.dirname(__file__), "..", "connection_config.json")
-        config_path = os.path.normpath(config_path)
-
-        try:
-            with open(config_path, "r") as f:
-                config = json.load(f)
-        except (FileNotFoundError, json.JSONDecodeError):
-            config = {}
-
+        config = load_config()
         config[self.config_key] = ip_value
 
+        config_path = get_config_path()
         with open(config_path, "w") as f:
             json.dump(config, f, indent=4)
-
-    def _create_network_connection(self, ip_value: str):
-        activate_network(ip_value)
 
     def _lock(self):
         self.ip_line_edit.setReadOnly(True)
