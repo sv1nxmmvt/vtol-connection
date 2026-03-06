@@ -6,7 +6,6 @@ import subprocess
 import sys
 
 CONNECTION_NAME = "complex-network"
-MASK = 16
 
 # Кэш для пароля sudo
 _sudo_password: str | None = None
@@ -52,8 +51,21 @@ def _run_sudo_command(args: list[str], timeout: int = 5) -> bool:
         return False
 
 
+def _get_mask_from_config() -> int:
+    """Читает маску из конфига"""
+    config_path = os.path.join(os.path.dirname(__file__), "..", "connection_config.json")
+    config_path = os.path.normpath(config_path)
+    try:
+        with open(config_path, "r") as f:
+            config = json.load(f)
+        return config.get("gcs_mask", 16)
+    except (FileNotFoundError, json.JSONDecodeError):
+        return 16
+
+
 def activate_network(ip_value: str) -> bool:
     """Активирует сетевое соединение complex-network с указанным IP"""
+    mask = _get_mask_from_config()
     interface = _find_ethernet_interface()
     if not interface:
         return False
@@ -61,7 +73,7 @@ def activate_network(ip_value: str) -> bool:
     if _connection_exists(ip_value):
         return True
 
-    return _add_or_modify_connection(interface, ip_value)
+    return _add_or_modify_connection(interface, ip_value, mask)
 
 
 def _find_ethernet_interface() -> str | None:
@@ -107,6 +119,7 @@ def _connection_exists(ip_value: str) -> bool:
 
 def _add_or_modify_connection(interface: str, ip_value: str) -> bool:
     """Создает или обновляет соединение complex-network"""
+    mask = _get_mask_from_config()
     try:
         # Проверяем, существует ли соединение (активное или нет)
         result = subprocess.run(
@@ -121,7 +134,7 @@ def _add_or_modify_connection(interface: str, ip_value: str) -> bool:
             # Обновляем существующее соединение
             _run_sudo_command([
                 "nmcli", "connection", "modify", CONNECTION_NAME,
-                "ipv4.addresses", f"{ip_value}/{MASK}",
+                "ipv4.addresses", f"{ip_value}/{mask}",
                 "ipv4.method", "manual"
             ])
         else:
@@ -131,7 +144,7 @@ def _add_or_modify_connection(interface: str, ip_value: str) -> bool:
                 "type", "ethernet",
                 "con-name", CONNECTION_NAME,
                 "ifname", interface,
-                "ip4", f"{ip_value}/{MASK}"
+                "ip4", f"{ip_value}/{mask}"
             ])
 
         # Активируем соединение
@@ -144,8 +157,6 @@ def _add_or_modify_connection(interface: str, ip_value: str) -> bool:
 class IpSetButton(QPushButton):
     UNLOCK_TEXT = "unlock"
     SET_TEXT = "set"
-
-    MASK = 16
 
     IP_REGEX = r"^((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$"
 

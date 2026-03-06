@@ -77,6 +77,7 @@ def ensure_config():
         "simulation": False,
         "gcs_sn": "1234567",
         "uav_sn": "1234567",
+        "network_mask": 16,
         "gcs_ip": "192.168.1.6",
         "tr_ip": "192.168.1.5",
         "uav_ip": "192.168.1.1",
@@ -99,7 +100,7 @@ def ensure_config():
         with open(config_path, "w") as f:
             json.dump(default_config, f, indent=4)
 
-    return config_path, config.get("gcs_ip", "") if os.path.exists(config_path) else default_config["gcs_ip"]
+    return config_path, config.get("gcs_ip", ""), config.get("network_mask", 16)
 
 
 def _find_ethernet_interface() -> str | None:
@@ -124,13 +125,24 @@ def _find_ethernet_interface() -> str | None:
     return None
 
 
+def _get_mask_from_config() -> int:
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    config_path = os.path.join(base_dir, "connection_config.json")
+    try:
+        with open(config_path, "r") as f:
+            config = json.load(f)
+        return config.get("network_mask", 16)
+    except (FileNotFoundError, json.JSONDecodeError):
+        return 16
+
+
 def activate_complex_network(ip_value: str):
+    mask = _get_mask_from_config()
     interface = _find_ethernet_interface()
     if not interface:
         return
 
     CONNECTION_NAME = "complex-network"
-    MASK = 16
 
     try:
         result = subprocess.run(
@@ -155,7 +167,7 @@ def activate_complex_network(ip_value: str):
 
             _run_sudo_command([
                 "nmcli", "connection", "modify", CONNECTION_NAME,
-                "ipv4.addresses", f"{ip_value}/{MASK}",
+                "ipv4.addresses", f"{ip_value}/{mask}",
                 "ipv4.method", "manual"
             ])
         else:
@@ -164,7 +176,7 @@ def activate_complex_network(ip_value: str):
                 "type", "ethernet",
                 "con-name", CONNECTION_NAME,
                 "ifname", interface,
-                "ip4", f"{ip_value}/{MASK}"
+                "ip4", f"{ip_value}/{mask}"
             ])
 
         _run_sudo_command(["nmcli", "connection", "up", CONNECTION_NAME])
@@ -184,7 +196,7 @@ def main():
 
     app = QApplication(sys.argv)
 
-    config_path, gcs_ip = ensure_config()
+    config_path, gcs_ip, _ = ensure_config()
     activate_complex_network(gcs_ip)
 
     window = MainWindow()
