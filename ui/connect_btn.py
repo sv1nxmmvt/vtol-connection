@@ -1,10 +1,10 @@
 from PyQt6.QtWidgets import QPushButton
+from PyQt6.QtCore import QThread, pyqtSignal
 import json
 import os
 import subprocess
 
-from modules.start_ardupilot import start_ardupilot, stop_ardupilot
-from modules.start_mavproxy import start_mavproxy, stop_mavproxy
+from modules.process_manager import process_manager
 
 
 def is_mavproxy_running():
@@ -17,6 +17,31 @@ def is_ardupilot_running():
     return bool(result.stdout.strip())
 
 
+class ConnectWorker(QThread):
+    """Рабочий поток для подключения/отключения."""
+
+    finished = pyqtSignal(bool)  # connected state
+
+    def __init__(self, connect: bool, simulation: bool, uav_ip: str):
+        super().__init__()
+        self.connect = connect
+        self.simulation = simulation
+        self.uav_ip = uav_ip
+
+    def run(self):
+        if self.connect:
+            # Отключение
+            if self.simulation:
+                process_manager.stop_ardupilot()
+            process_manager.stop_mavproxy()
+        else:
+            # Подключение
+            if self.simulation:
+                process_manager.start_ardupilot(self.uav_ip)
+            process_manager.start_mavproxy(self.uav_ip, simulation=self.simulation)
+        self.finished.emit(not self.connect)
+
+
 class ConnectButton(QPushButton):
     def __init__(self, parent=None):
         super().__init__("Connect", parent)
@@ -24,6 +49,7 @@ class ConnectButton(QPushButton):
         self.setFocus()
         self.clicked.connect(self._on_click)
         self.connected = False
+        self._worker: ConnectWorker | None = None
         self._update_state()
 
     def _update_state(self):
@@ -58,15 +84,11 @@ class ConnectButton(QPushButton):
         simulation = config.get("simulation", False)
         uav_ip = config.get("uav_ip", "192.168.1.3")
 
-        if self.connected:
-            if simulation:
-                stop_ardupilot()
-            stop_mavproxy()
-            self.setText("Connect")
-            self.connected = False
-        else:
-            if simulation:
-                start_ardupilot(uav_ip)
-            start_mavproxy(uav_ip, simulation=simulation)
-            self.setText("Disconnect")
-            self.connected = True
+        # Запуск в отдельном потоке
+        self._worker = ConnectWorker(self.connected, simulation, uav_ip)
+        self._worker.finished.connect(self._on_finished)
+        self._worker.start()
+
+    def _on_finished(self, connected: bool):
+        self.connected = connected
+        self.setText("Disconnect" if self.connected else "Connect")

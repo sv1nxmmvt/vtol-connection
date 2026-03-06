@@ -10,8 +10,6 @@ from ui.ip_lock_btn import IpLockButton
 from ui.visibility_indicator import VisibilityIndicator
 from ui.connect_btn import ConnectButton
 from ui.simulation_checkbox import SimulationCheckbox
-from modules.start_ardupilot import stop_ardupilot
-from modules.start_mavproxy import stop_mavproxy
 
 
 class MainWindow(QMainWindow):
@@ -33,6 +31,8 @@ class MainWindow(QMainWindow):
         self.load_config()
 
     def closeEvent(self, event):
+        from modules.process_manager import process_manager
+
         config_path = os.path.join(os.path.dirname(__file__), "..", "connection_config.json")
         config_path = os.path.normpath(config_path)
 
@@ -43,8 +43,8 @@ class MainWindow(QMainWindow):
             config = {}
 
         if config.get("simulation", False):
-            stop_ardupilot()
-            stop_mavproxy()
+            process_manager.stop_ardupilot()
+        process_manager.stop_mavproxy()
 
         event.accept()
 
@@ -55,12 +55,11 @@ class MainWindow(QMainWindow):
         self.gcs_serisal_number = SerialNumberLineEdit(central_widget)
         self.uav_serial_number = SerialNumberLineEdit(central_widget)
 
-        self.mp_btn = QPushButton("MP", central_widget)
-        self.hud_btn = QPushButton("HUD", central_widget)
-
         self.settings_btn = QPushButton("⚙️", central_widget)
         self.settings_btn.clicked.connect(self.toggle_height)
         self.connect_btn = ConnectButton(central_widget)
+
+        self.mp_btn = QPushButton("MP", central_widget)
 
         self.separator_1 = QLabel(central_widget)
         self.separator_1.setStyleSheet("background-color: #cccccc;")
@@ -116,11 +115,10 @@ class MainWindow(QMainWindow):
         self.gcs_serisal_number.setGeometry(50, 10, 120, 30)
         self.uav_serial_number.setGeometry(50, 50, 120, 30)
 
-        self.mp_btn.setGeometry(180, 10, 70, 30)
-        self.hud_btn.setGeometry(180, 50, 70, 30)
+        self.settings_btn.setGeometry(180, 10, 70, 70)
+        self.connect_btn.setGeometry(260, 10, 70, 70)
 
-        self.settings_btn.setGeometry(260, 10, 70, 70)
-        self.connect_btn.setGeometry(340, 10, 70, 70)
+        self.mp_btn.setGeometry(340, 10, 70, 70)
 
         self.separator_1.setGeometry(10, 90, 400, 1)
         self.separator_2.setGeometry(10, 94, 400, 2)
