@@ -1,6 +1,6 @@
 from PyQt6.QtWidgets import QApplication, QMainWindow, QWidget, QLineEdit, QPushButton, QLabel
-from PyQt6.QtCore import Qt, QRegularExpression
-from PyQt6.QtGui import QIntValidator, QRegularExpressionValidator
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QIntValidator
 import json
 import os
 
@@ -8,6 +8,8 @@ from ui.serial_line_edit import SerialNumberLineEdit
 from ui.ip_line_edit import IpLineEdit
 from ui.ip_lock_btn import IpLockButton
 from ui.visibility_indicator import VisibilityIndicator
+from ui.ip_set_btn import IpSetButton
+from ui.ip_set_indicator import IpSetIndicator
 from ui.connect_btn import ConnectButton
 from ui.simulation_checkbox import SimulationCheckbox
 
@@ -93,13 +95,13 @@ class MainWindow(QMainWindow):
         self.jetson_ip = IpLineEdit(central_widget)
         self.jetson_ip.setReadOnly(True)
 
-        self.gcs_visibility = VisibilityIndicator(self.gcs_ip, central_widget)
+        self.gcs_visibility = IpSetIndicator(self.gcs_ip, central_widget)
         self.tr_visibility = VisibilityIndicator(self.tr_ip, central_widget)
         self.uav_visibility = VisibilityIndicator(self.uav_ip, central_widget)
         self.gimbal_visibility = VisibilityIndicator(self.gimbal_ip, central_widget)
         self.jetson_visibility = VisibilityIndicator(self.jetson_ip, central_widget)
 
-        self.gcs_ip_lock_btn = IpLockButton(self.gcs_ip, "gcs_ip", central_widget)
+        self.gcs_ip_lock_btn = IpSetButton(self.gcs_ip, "gcs_ip", central_widget)
         self.tr_ip_lock_btn = IpLockButton(self.tr_ip, "tr_ip", central_widget)
         self.uav_ip_lock_btn = IpLockButton(self.uav_ip, "uav_ip", central_widget)
         self.gimbal_ip_lock_btn = IpLockButton(self.gimbal_ip, "gimbal_ip", central_widget)
@@ -160,18 +162,7 @@ class MainWindow(QMainWindow):
             with open(config_path, "r") as f:
                 config = json.load(f)
         except (FileNotFoundError, json.JSONDecodeError):
-            config = {
-                "simulation": False,
-                "gcs_sn": "1234567",
-                "uav_sn": "1234567",
-                "gcs_ip": "192.168.1.1",
-                "tr_ip": "192.168.1.2",
-                "uav_ip": "192.168.1.3",
-                "gimbal_ip": "192.168.1.4",
-                "jetson_ip": "192.168.1.5"
-            }
-            with open(config_path, "w") as f:
-                json.dump(config, f, indent=4)
+            config = {}
 
         self.gcs_serisal_number.setText(str(config.get("gcs_sn", "")))
         self.uav_serial_number.setText(str(config.get("uav_sn", "")))

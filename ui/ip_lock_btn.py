@@ -7,7 +7,7 @@ import os
 
 class IpLockButton(QPushButton):
     UNLOCK_TEXT = "unlock"
-    SAVE_TEXT = "save"
+    SAVE_TEXT = "lock"
     
     IP_REGEX = r"^((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$"
     
